@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A $4 coffee on a credit card: the card payment flow, with the real terms</title>
+<meta name="description" content="McKenzie's two paragraphs from 'Bank transfers as a payment method', turned into a sequence diagram: authorization, clearing, settlement, funding, and what comes after, with the industry term for each promise.">
+<style>
+:root{--fg:#1b1b1f;--muted:#5b5b66;--bg:#fbfbf8;--card:#fff;--line:#d8d8d2;--a:#1f5fbf;--b:#b4561b;--c:#2b7a3d;--d:#7a3fa0;--e:#9a2a2a}
+@media (prefers-color-scheme:dark){:root{--fg:#ececef;--muted:#a3a3ad;--bg:#141416;--card:#1d1d21;--line:#34343a;--a:#79a8f0;--b:#f0a072;--c:#7fcf8f;--d:#c79be6;--e:#ef8d8d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:58rem;margin:0 auto;padding:1.25rem 1rem 4rem}
+h1{font-size:1.5rem;line-height:1.25;margin:.2rem 0 .3rem}
+h2{font-size:1.15rem;margin:2.2rem 0 .6rem;padding-top:.6rem;border-top:1px solid var(--line)}
+h3{font-size:1rem;margin:1.2rem 0 .3rem}
+.sub{color:var(--muted);margin:0 0 1rem}
+blockquote{margin:.8rem 0;padding:.6rem .9rem;border-left:4px solid var(--line);background:var(--card);border-radius:4px;color:var(--muted);font-size:.95rem}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.5rem}
+.scroll svg{display:block;min-width:820px;width:100%;height:auto}
+.hint{font-size:.8rem;color:var(--muted);margin:.3rem 0 0}
+.k{font-weight:600}
+code,.term{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:color-mix(in srgb,var(--line) 45%,transparent);padding:.05em .3em;border-radius:3px}
+table{border-collapse:collapse;width:100%;font-size:.93rem;background:var(--card)}
+th,td{border:1px solid var(--line);padding:.45rem .55rem;vertical-align:top;text-align:left}
+th{background:color-mix(in srgb,var(--line) 35%,transparent)}
+.tw{overflow-x:auto}
+.phase{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:.1rem .45rem;border-radius:3px;color:#fff;vertical-align:middle}
+.p1{background:var(--a)}.p2{background:var(--b)}.p3{background:var(--c)}.p4{background:var(--d)}.p5{background:var(--e)}
+@media (prefers-color-scheme:dark){.phase{color:#111}}
+ol.steps{padding-left:1.3rem}
+ol.steps li{margin:.45rem 0}
+.money td:last-child,.money th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:.88rem;color:var(--muted)}
+footer{margin-top:3rem;font-size:.85rem;color:var(--muted)}
+a{color:var(--a)}
+</style>
+</head>
+<body>
+<main>
+<p class="note"><a href="../">← notes</a></p>
+<h1>A $4 coffee on a credit card</h1>
+<p class="sub">Two paragraphs from McKenzie's <em>Bank transfers as a payment method</em>, drawn as a sequence of promises, with the industry term for each one.</p>
+
+<blockquote>“…you agree with your bank that you owe them $4, your bank agrees with a credit card network that it owes a particular processor almost $4 (taking a fee), and the credit card processor agrees with the cafe that it owes them a bit less than $4 (taking another fee).”<br><br>“In the <em>settlement</em> phase… the credit card processor makes an agreement with its bank that it owes the processor a bit less than $4, which it discharges by having their bank agree that it owes the cafe's bank a bit less than $4, which the cafe's bank discharges by agreeing they owe the cafe a bit less than $4.”</blockquote>
+
+<p>McKenzie's chain is <b>bank → network → processor → merchant</b>. The vocabulary adds a few names: your bank is the <span class="k">issuer</span>, the processor works for the <span class="k">acquirer</span>, and McKenzie's “processor's bank” and “cafe's bank” are the <span class="k">acquirer's settlement bank</span> and the <span class="k">merchant's deposit bank</span>.</p>
+
+<h2>The diagram</h2>
+<div class="scroll">
+<svg viewBox="0 0 900 1010" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" role="img" aria-label="Sequence diagram of a card payment">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+  </defs>
+  <style>
+    .lane{stroke:#9a9a9a;stroke-dasharray:4 5;stroke-width:1.2}
+    .actor rect{fill:#f2f2ee;stroke:#777;stroke-width:1.2}
+    .actor text{font-size:13px;font-weight:700;fill:#1b1b1f}
+    .actor .s{font-size:10.5px;font-weight:400;fill:#55555f}
+    .msg{stroke-width:2;fill:none}
+    .lbl{font-size:12.5px;fill:#1b1b1f}
+    .term{font-size:11px;font-family:ui-monospace,Menlo,monospace;fill:#55555f}
+    .band{opacity:.09}
+    .bandlbl{font-size:12px;font-weight:800;letter-spacing:.06em}
+    .debt{font-size:11.5px;font-weight:700}
+    @media (prefers-color-scheme:dark){
+      .actor rect{fill:#26262b;stroke:#888}.actor text{fill:#ececef}.actor .s{fill:#a3a3ad}
+      .lbl{fill:#ececef}.term{fill:#a3a3ad}.band{opacity:.16}
+    }
+  </style>
+
+  <!-- phase bands -->
+  <rect class="band" x="0" y="92" width="900" height="250" fill="#1f5fbf"/>
+  <text class="bandlbl" x="8" y="110" fill="#1f5fbf">1 · AUTHORIZATION (seconds)</text>
+  <rect class="band" x="0" y="350" width="900" height="120" fill="#b4561b"/>
+  <text class="bandlbl" x="8" y="368" fill="#b4561b">2 · CLEARING (end of day, batch)</text>
+  <rect class="band" x="0" y="478" width="900" height="200" fill="#2b7a3d"/>
+  <text class="bandlbl" x="8" y="496" fill="#2b7a3d">3 · SETTLEMENT (T+1, interbank)</text>
+  <rect class="band" x="0" y="686" width="900" height="120" fill="#7a3fa0"/>
+  <text class="bandlbl" x="8" y="704" fill="#7a3fa0">4 · FUNDING / PAYOUT (T+1 to T+2)</text>
+  <rect class="band" x="0" y="814" width="900" height="190" fill="#9a2a2a"/>
+  <text class="bandlbl" x="8" y="832" fill="#9a2a2a">5 · AFTERWARDS (weeks)</text>
+
+  <!-- actors: x centers 75, 225, 375, 525, 675, 825 -->
+  <g class="actor">
+    <rect x="12" y="10" width="126" height="64" rx="7"/><text x="75" y="35" text-anchor="middle">You</text><text class="s" x="75" y="52" text-anchor="middle">cardholder</text><text class="s" x="75" y="66" text-anchor="middle">(consumer)</text>
+    <rect x="162" y="10" width="126" height="64" rx="7"/><text x="225" y="35" text-anchor="middle">Your bank</text><text class="s" x="225" y="52" text-anchor="middle">issuer</text><text class="s" x="225" y="66" text-anchor="middle">(issuing bank)</text>
+    <rect x="312" y="10" width="126" height="64" rx="7"/><text x="375" y="35" text-anchor="middle">Card network</text><text class="s" x="375" y="52" text-anchor="middle">scheme</text><text class="s" x="375" y="66" text-anchor="middle">(Visa, Mastercard)</text>
+    <rect x="462" y="10" width="126" height="64" rx="7"/><text x="525" y="35" text-anchor="middle">Processor</text><text class="s" x="525" y="52" text-anchor="middle">acquirer / PSP</text><text class="s" x="525" y="66" text-anchor="middle">+ settlement bank</text>
+    <rect x="612" y="10" width="126" height="64" rx="7"/><text x="675" y="35" text-anchor="middle">Cafe's bank</text><text class="s" x="675" y="52" text-anchor="middle">merchant's</text><text class="s" x="675" y="66" text-anchor="middle">deposit bank</text>
+    <rect x="762" y="10" width="126" height="64" rx="7"/><text x="825" y="35" text-anchor="middle">Cafe</text><text class="s" x="825" y="52" text-anchor="middle">merchant</text><text class="s" x="825" y="66" text-anchor="middle">(card acceptor)</text>
+  </g>
+  <line class="lane" x1="75" y1="76" x2="75" y2="1004"/>
+  <line class="lane" x1="225" y1="76" x2="225" y2="1004"/>
+  <line class="lane" x1="375" y1="76" x2="375" y2="1004"/>
+  <line class="lane" x1="525" y1="76" x2="525" y2="1004"/>
+  <line class="lane" x1="675" y1="76" x2="675" y2="1004"/>
+  <line class="lane" x1="825" y1="76" x2="825" y2="1004"/>
+
+  <!-- 1 AUTH -->
+  <g color="#1f5fbf" stroke="currentColor">
+    <path class="msg" d="M75,132 H822" marker-end="url(#ar)" stroke-dasharray="2 4"/>
+    <path class="msg" d="M825,172 H528" marker-end="url(#ar)"/>
+    <path class="msg" d="M525,206 H378" marker-end="url(#ar)"/>
+    <path class="msg" d="M375,240 H228" marker-end="url(#ar)"/>
+    <path class="msg" d="M225,282 H822" marker-end="url(#ar)" stroke-dasharray="7 4"/>
+  </g>
+  <text class="lbl" x="450" y="126" text-anchor="middle">tap / dip / type card at checkout</text>
+  <text class="lbl" x="676" y="166" text-anchor="middle">“approve $4?”</text><text class="term" x="676" y="186" text-anchor="middle">auth request · ISO 8583 0100</text>
+  <text class="lbl" x="451" y="200" text-anchor="middle">routes by BIN</text><text class="term" x="451" y="220" text-anchor="middle">to the network</text>
+  <text class="lbl" x="300" y="234" text-anchor="middle">to the issuer</text><text class="term" x="300" y="254" text-anchor="middle">fraud score, credit limit</text>
+  <text class="lbl" x="523" y="276" text-anchor="middle">“approved”: back along the same path</text><text class="term" x="523" y="296" text-anchor="middle">auth response 0110 · approval code</text>
+  <text class="debt" x="225" y="322" text-anchor="middle" fill="#1f5fbf">PROMISE ①: you owe issuer $4</text>
+  <text class="term" x="225" y="336" text-anchor="middle">auth hold on your open-to-buy</text>
+  <text class="debt" x="676" y="322" text-anchor="middle" fill="#1f5fbf">PROMISES ②③: “cafe will be paid”</text>
+  <text class="term" x="676" y="336" text-anchor="middle">a guarantee, not money yet</text>
+
+  <!-- 2 CLEARING -->
+  <g color="#b4561b" stroke="currentColor">
+    <path class="msg" d="M825,394 H528" marker-end="url(#ar)"/>
+    <path class="msg" d="M525,426 H378" marker-end="url(#ar)"/>
+    <path class="msg" d="M375,450 H228" marker-end="url(#ar)"/>
+  </g>
+  <text class="lbl" x="676" y="388" text-anchor="middle">“we really sold it”</text><text class="term" x="676" y="408" text-anchor="middle">capture · end-of-day batch</text>
+  <text class="lbl" x="451" y="420" text-anchor="middle">clearing file</text><text class="term" x="451" y="440" text-anchor="middle">presentment</text>
+  <text class="lbl" x="312" y="443" text-anchor="middle">posts to statement</text><text class="term" x="312" y="465" text-anchor="middle">final amount (e.g. + tip)</text>
+
+  <!-- 3 SETTLEMENT -->
+  <g color="#2b7a3d" stroke="currentColor">
+    <path class="msg" d="M225,522 H372" marker-end="url(#ar)" stroke-width="3"/>
+    <path class="msg" d="M375,566 H522" marker-end="url(#ar)" stroke-width="3"/>
+  </g>
+  <text class="lbl" x="300" y="516" text-anchor="middle">$4 − interchange</text><text class="term" x="300" y="538" text-anchor="middle">net, via Fedwire</text>
+  <text class="lbl" x="450" y="560" text-anchor="middle">same, minus scheme fee</text><text class="term" x="450" y="582" text-anchor="middle">net settlement position</text>
+  <text class="lbl" x="525" y="612" text-anchor="middle">McKenzie: “processor makes an agreement with its bank”</text>
+  <text class="term" x="525" y="632" text-anchor="middle">funds land in the acquirer's settlement account</text>
+  <text class="debt" x="300" y="664" text-anchor="middle" fill="#2b7a3d">interchange stays with issuer</text>
+  <text class="debt" x="450" y="664" text-anchor="start" fill="#2b7a3d">scheme fee to network</text>
+
+  <!-- 4 FUNDING -->
+  <g color="#7a3fa0" stroke="currentColor">
+    <path class="msg" d="M525,734 H672" marker-end="url(#ar)" stroke-width="3"/>
+    <path class="msg" d="M675,772 H822" marker-end="url(#ar)" stroke-width="3"/>
+  </g>
+  <text class="lbl" x="600" y="728" text-anchor="middle">“a bit less than $4”</text><text class="term" x="600" y="750" text-anchor="middle">ACH credit</text>
+  <text class="lbl" x="750" y="766" text-anchor="middle">deposit credited</text><text class="term" x="750" y="788" text-anchor="middle">merchant payout</text>
+  <text class="term" x="525" y="798" text-anchor="middle">acquirer keeps its markup</text>
+
+  <!-- 5 AFTERWARDS -->
+  <g color="#9a2a2a" stroke="currentColor">
+    <path class="msg" d="M75,862 H222" marker-end="url(#ar)" stroke-width="3"/>
+    <path class="msg" d="M75,920 H222" marker-end="url(#ar)" stroke-dasharray="7 4"/>
+    <path class="msg" d="M225,946 H822" marker-end="url(#ar)" stroke-dasharray="7 4"/>
+  </g>
+  <text class="lbl" x="150" y="856" text-anchor="middle">pay statement</text><text class="term" x="150" y="878" text-anchor="middle">bill pay / ACH debit</text>
+  <text class="debt" x="450" y="870" text-anchor="middle" fill="#9a2a2a">Left over: you ↔ issuer (card balance) and cafe's bank ↔ cafe (deposit)</text>
+  <text class="lbl" x="150" y="914" text-anchor="middle">“I didn't get it”</text>
+  <text class="lbl" x="523" y="940" text-anchor="middle">dispute runs backwards: chargeback</text>
+  <text class="term" x="523" y="962" text-anchor="middle">issuer → network → acquirer → merchant (debited + fee)</text>
+  <text class="term" x="523" y="982" text-anchor="middle">merchant can respond (representment) · Reg Z governs your side</text>
+</svg>
+</div>
+<p class="hint">Scroll sideways on a phone. Solid arrows are messages or money; the thick ones are money actually moving. Dashed arrows are things the cardholder does or what comes back to them.</p>
+
+<h2>McKenzie's words → the industry terms</h2>
+<div class="tw"><table>
+<tr><th>He says</th><th>The term</th><th>Phase</th></tr>
+<tr><td>“you agree with your bank that you owe them $4”</td><td><b>Authorization</b> by the <b>issuer</b>: it puts an <b>auth hold</b> against your <b>credit line</b>. The debt is a credit card receivable on the issuer's books.</td><td><span class="phase p1">auth</span></td></tr>
+<tr><td>“your bank agrees with a credit card network that it owes a particular processor almost $4”</td><td>The issuer's <b>approval</b> is a guarantee, under <b>scheme rules</b>, that it will pay at settlement. Money moves later, as <b>net settlement</b> through the network.</td><td><span class="phase p1">auth</span> → <span class="phase p3">settle</span></td></tr>
+<tr><td>“(taking a fee)”, first fee</td><td><b>Interchange</b>: the issuer keeps it. Set by the network, roughly 1.5–2.5% + a fixed amount for consumer credit, and lower for regulated debit (Durbin).</td><td><span class="phase p3">settle</span></td></tr>
+<tr><td>(not in the paragraph)</td><td><b>Scheme / assessment fees</b>: the network's own small cut, paid by both sides.</td><td><span class="phase p3">settle</span></td></tr>
+<tr><td>“the credit card processor agrees with the cafe that it owes them a bit less than $4”</td><td>The <b>acquirer</b> (with a processor or PSP in front of it) has a <b>merchant agreement</b>. It promises <b>funding</b> minus the <b>MDR</b> (merchant discount rate).</td><td><span class="phase p1">auth</span> → <span class="phase p4">fund</span></td></tr>
+<tr><td>“taking another fee”</td><td>The <b>acquirer markup</b> or processing fee. The merchant's total cost (MDR) = interchange + scheme fees + markup.</td><td><span class="phase p4">fund</span></td></tr>
+<tr><td>“the settlement phase”</td><td>First <b>clearing</b>: the merchant <b>captures</b> and submits a batch, and the acquirer sends <b>presentment</b> to the network. Then <b>settlement</b>: the network nets every bank's position and the money moves bank to bank (often over Fedwire).</td><td><span class="phase p2">clear</span> → <span class="phase p3">settle</span></td></tr>
+<tr><td>“processor… agreement with its bank”</td><td>The acquirer's <b>settlement bank</b> receives the net amount from the network. Many processors aren't banks, so they use a <b>sponsor bank</b> for this.</td><td><span class="phase p3">settle</span></td></tr>
+<tr><td>“their bank agree that it owes the cafe's bank”</td><td><b>Merchant funding</b>: usually an <b>ACH credit</b> (or a faster rail) from the acquirer's bank to the merchant's <b>deposit account</b>.</td><td><span class="phase p4">fund</span></td></tr>
+<tr><td>“the cafe's bank… owe the cafe”</td><td>A <b>deposit</b>: the cafe now holds a claim on its bank, which is what “money in the bank” means.</td><td><span class="phase p4">fund</span></td></tr>
+<tr><td>“two offsetting debts”</td><td>The intermediaries' positions have <b>netted out</b>. What's left is a <b>card receivable</b> (you → issuer) and a <b>deposit liability</b> (cafe's bank → cafe).</td><td><span class="phase p5">after</span></td></tr>
+</table></div>
+
+<h2>Where the $4 goes (illustrative numbers)</h2>
+<div class="tw"><table class="money">
+<tr><th>Line</th><th>Who keeps it</th><th>Amount</th></tr>
+<tr><td>Sale</td><td>charged to you</td><td>$4.00</td></tr>
+<tr><td>Interchange (≈1.65% + $0.05 small-ticket)</td><td>issuer</td><td>−$0.12</td></tr>
+<tr><td>Scheme / assessment fee</td><td>network</td><td>−$0.01</td></tr>
+<tr><td>Acquirer markup</td><td>acquirer / processor</td><td>−$0.06</td></tr>
+<tr><th>Cafe receives</th><th>merchant</th><th>$3.81</th></tr>
+</table></div>
+<p class="note">Real rates vary by card type (rewards cards cost more), by merchant category, by whether the card was present, and by pricing model (interchange-plus vs. flat rates like 2.9% + 30¢, which bundle all three lines). Small tickets are where a fixed per-transaction fee hurts most.</p>
+
+<h2>Things the two paragraphs skip</h2>
+<ol class="steps">
+<li><span class="phase p2">clear</span> <b>Auth and capture are separate.</b> Hotels, gas stations and restaurants with tips authorize one amount and capture another. Authorizations that are never captured expire, and the hold drops off.</li>
+<li><span class="phase p3">settle</span> <b>Settlement is net, not per transaction.</b> The network adds up every bank's purchases and refunds for the day and moves one net amount per bank. Your $4 never moves on its own.</li>
+<li><span class="phase p4">fund</span> <b>Funding is an acquirer decision.</b> Payout timing (T+1, T+2, daily or weekly), <b>reserves</b> held back against risky merchants, and <b>rolling holds</b> all come from the merchant agreement, not from the network.</li>
+<li><span class="phase p5">after</span> <b>Nothing here is final.</b> The issuer can claw back through a <b>chargeback</b> for months (dispute window, reason codes, representment, arbitration).</li>
+<li><span class="phase p1">auth</span> <b>More parties in practice:</b> the <b>gateway</b> (turns a website checkout into an auth request), <b>tokenization</b> (network tokens replace the card number), <b>3-D Secure</b> (issuer authentication, which shifts fraud liability to the issuer), and <b>issuer processors</b> (e.g. the companies that run authorization for banks).</li>
+</ol>
+
+<footer>
+Source: Patrick McKenzie, <a href="https://www.bitsaboutmoney.com/archive/bank-transfers-as-a-payment-method/">Bank transfers as a payment method</a> (Bits about Money, Nov 2021). Fee numbers are illustrative, not current published rates.
+</footer>
+</main>
+</body>
+</html>
